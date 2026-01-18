@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login - Sistema de Calidad</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .login-container {
+      background: #fff;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+    }
+    h2 {
+      margin-bottom: 20px;
+      color: #1e293b;
+    }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 16px;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      background-color: #1d4ed8;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    button:hover {
+      background-color: #1e40af;
+    }
+    .error {
+      color: red;
+      margin-top: 10px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <h2>Iniciar sesión</h2>
+    <form id="form-login">
+      <input type="text" id="username" name="username" placeholder="Usuario" required />
+      <input type="password" id="password" name="password" placeholder="Contraseña" required />
+      <button type="submit">Acceder</button>
+      <div class="error" id="errorMsg">Credenciales incorrectas.</div>
+    </form>
+  </div>
+
+  <script>
+    const API_BASE = `http://${location.hostname}:3000`;
+
+    document.getElementById('form-login').addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+
+      fetch(`${API_BASE}/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.token) {
+          localStorage.setItem('token', data.token);
+          localStorage.setItem('rol', data.rol);
+          localStorage.setItem('servicio', data.servicio || '');
+
+          if (data.rol === 'admin') {
+            window.location.href = 'index.html';
+          } else {
+            window.location.href = 'dashboard.html';
+          }
+        } else {
+          document.getElementById('errorMsg').style.display = 'block';
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        alert('Error al conectar con el servidor.');
+      });
+    });
+  </script>
+
+  <!-- ✅ SOLO esto evita el retroceso (botón "atrás") sin impedir acceso normal -->
+  <script>
+    if (!localStorage.getItem('token')) {
+      history.pushState(null, null, location.href);
+      window.onpopstate = function () {
+        history.go(1);
+      };
+    }
+  </script>
+</body>
+</html>

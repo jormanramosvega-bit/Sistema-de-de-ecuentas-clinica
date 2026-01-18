@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard - Sistema de Calidad</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: #f1f5f9;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: 220px;
+      background: #1f2937;
+      color: white;
+      height: 100vh;
+      padding: 20px;
+      position: fixed;
+    }
+
+    .sidebar a {
+      display: block;
+      color: white;
+      text-decoration: none;
+      margin-bottom: 10px;
+      padding: 10px;
+      border-radius: 4px;
+    }
+
+    .sidebar a.active, .sidebar a:hover {
+      background: #3b82f6;
+    }
+
+    .main {
+      margin-left: 240px;
+      padding: 30px;
+      width: calc(100% - 240px);
+      overflow-y: auto;
+    }
+
+    .card-stat {
+      border-radius: 10px;
+      color: white;
+      padding: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+
+    .bg-blue { background: #2563eb; }
+    .bg-sky { background: #3b82f6; }
+    .bg-green { background: #10b981; }
+    .bg-yellow { background: #f59e0b; }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <h2>Sistema de Calidad</h2>
+    <a href="index.html">Evaluación de pacientes</a>
+    <a href="lista_cheques.html">Lista de cheques</a>
+    <a href="dashboard.html" class="active">Dashboard</a>
+    <a href="login.html">Cerrar sesión</a>
+  </div>
+
+  <div class="main">
+    <h2>Dashboard Estadístico</h2>
+
+    <!-- Botones -->
+    <div class="d-flex justify-content-end mb-3">
+      <button class="btn btn-secondary" id="btnExportarPDF">📄 Exportar PDF</button>
+      <button class="btn btn-success" id="btnExportarExcel">📊 Exportar Excel</button>
+    </div>
+
+    <!-- Filtros -->
+    <div class="row mb-4">
+      <div class="col-md-3">
+        <label>Sede</label>
+        <select id="filtroSede" class="form-select">
+          <option value="">Todas las sedes</option>
+          <option>San Fernando</option>
+          <option>Maria Auxiliadora-Amberes</option>
+          <option>Santa Marta</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label>Servicio</label>
+        <select id="filtroServicio" class="form-select">
+          <option value="">Todos los servicios</option>
+          <option>Urgencias</option>
+          <option>Hospitalización</option>
+          <option>UCI</option>
+          <option>Intermedios</option>
+          <option>Cirugía</option>
+          <option>Hemodinamia</option>
+          <option>Imágenes</option>
+          <option>Lista de cheques</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label>Pregunta</label>
+        <select id="filtroPregunta" class="form-select">
+          <option value="Todas">Todas las preguntas</option>
+          <option value="Tablero diligenciado correctamente">Tablero diligenciado correctamente</option>
+          <option value="Se le explico al paciente o cuidador el objetivo de la manilla de identificación">Se le explico la manilla</option>
+          <option value="Se le explico al paciente o cuidador su patología, DX y plan terapéutico">Se explico patología</option>
+          <option value="El paciente tiene la manilla de identificación, se encuentra en buen estado">Manilla en buen estado</option>
+          <option value="El medico le explico el procedimiento que se va a realizar">Explicación procedimiento</option>
+          <option value="Se le identifica e indaga con el paciente o cuidador alergias">Identificación de alergias</option>
+          <option value="Se le explico al paciente o cuidador los medicamentos que recibe">Explicación de medicamentos</option>
+          <option value="Se le explico al paciente o cuidador las estrategias para prevenir caídas">Prevención de caídas</option>
+          <option value="El paciente o cuidador conoce como usar el sistema de llamado">Uso del sistema de llamado</option>
+          <option value="Se le evalúa la escala de dolor">Escala de dolor</option>
+          <option value="Se le explico al paciente o cuidador el riesgo y como prevenir las LPP">Prevención de LPP</option>
+          <option value="El personal en turno se presento al paciente con su nombre cargo">Presentación del personal</option>
+          <option value="Se le explico al paciente o cuidador los derechos deberes">Derechos y deberes</option>
+          <option value="Se le identifican alergias en tablero y manilla">Alergias visibles en tablero y manilla</option>
+          <option value="Los medicamentos se encuentran debidamente rotulados">Medicamentos rotulados</option>
+          <option value="Los medicamentos e infusiones se encuentra pasando por bomba de infusión">Infusiones por bomba</option>
+          <option value="Esta identificado el riesgo de caída y este es acorde a la ultima valoración realizada">Riesgo de caída</option>
+          <option value="Esta identificado el riesgo de LPP y este es acorde a la ultima valoración realizada">Riesgo de LPP</option>
+          <option value="El paciente recibe alimentación">Paciente alimentado</option>
+          <option value="La unidad del paciente tiene dispensador de PBA para fomento de la HM en los 5 momentos">Dispensador de PBA</option>
+          <option value="La Profilaxis se administro entre 30 y 60 minutos">Profilaxis en tiempo</option>
+          <option value="Tiene consentimiento informado explicado y firmado">Consentimiento informado</option>
+          <option value="Tiene valoración preanestésica previa al procedimiento">Valoración preanestésica</option>
+        </select>
+      </div>
+    </div>
+<div class="col-md-3">
+  <label>Desde</label>
+  <input type="date" id="filtroInicio" class="form-control">
+</div>
+<div class="col-md-3">
+  <label>Hasta</label>
+  <input type="date" id="filtroFin" class="form-control">
+</div>
+
+<!-- Indicadores -->
+<div class="row g-4 mb-5">
+  <div class="col-md-3">
+    <div class="card-stat bg-blue">
+      <h5>👤 Pacientes</h5>
+      <h2 id="pacientes">0</h2>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card-stat bg-sky">
+      <h5>📋 Chequeos</h5>
+      <h2 id="chequeos">0</h2>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card-stat bg-green">
+      <h5>👍 % de criterio</h5>
+      <h2 id="positivas">0%</h2>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card-stat bg-yellow">
+      <h5>⚠️ Mejoras</h5>
+      <h2 id="mejoras">0</h2>
+    </div>
+  </div>
+</div>
+ 
+<!-- 🔍 Búsqueda por paciente -->
+<div class="card mb-4">
+  <h5 class="mb-3">Buscar Paciente por Cédula</h5>
+  <div class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <input type="text" id="buscarCedula" class="form-control" placeholder="Ingrese cédula del paciente" />
+    </div>
+    <div class="col-md-2">
+      <button class="btn btn-primary" onclick="buscarPorCedula()">Buscar</button>
+    </div>
+  </div>
+  <div class="mt-4" id="resultadoPaciente"></div>
+</div>
+
+<!-- ✅ Contenedor de gráficas -->
+<div id="graficas">
+  <canvas id="pacienteChart" height="100" class="mb-5"></canvas>
+  <canvas id="chequeoChart" height="100" class="mb-5"></canvas>
+  <canvas id="stackedChart" height="100" class="mb-5"></canvas>
+  <canvas id="radarChart" height="100" class="mb-5"></canvas>
+  <canvas id="serviciosPieChart" height="100" class="mb-5"></canvas>
+
+  <div class="table-responsive">
+    <table class="table table-bordered table-striped" id="tablaResumen">
+      <thead class="table-dark">
+        <tr>
+          <th>Tipo</th>
+          <th>Sí</th>
+          <th>No</th>
+          <th>N/A</th>
+          <th>Total</th>
+          <th>% Positivas</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr id="rowPacientes"></tr>
+        <tr id="rowChequeos"></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+  <!-- Botones para ver detalle de preguntas -->
+  <div class="mt-4">
+    <button class="btn btn-outline-primary me-2" id="btnDetallePacientes">Ver detalles de Pacientes</button>
+    <button class="btn btn-outline-success" id="btnDetalleChequeos">Ver detalles de Chequeos</button>
+  </div>
+
+  <!-- Tabla de detalle -->
+  <div id="detallePreguntas" class="mt-4"></div>
+</div>
+<!-- Chart JS, html2canvas, jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+
+<script>
+  const API_BASE = 'http://' + location.hostname + ':3000';
+
+  const sede = document.getElementById('filtroSede');
+  const servicio = document.getElementById('filtroServicio');
+  const pregunta = document.getElementById('filtroPregunta');
+  const inicio = document.getElementById('filtroInicio');
+  const fin = document.getElementById('filtroFin');
+
+  [sede, servicio, pregunta, inicio, fin].forEach(e => {
+    if (e) e.addEventListener('change', () => {
+      cargarResumen();
+      cargarGraficas();
+      cargarServiciosPositivos();
+    });
+  });
+
+  const pacienteChart = new Chart(document.getElementById('pacienteChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Sí', 'No', 'N/A'],
+      datasets: [{
+        label: 'Evaluación de Pacientes',
+        data: [0, 0, 0],
+        backgroundColor: ['#3b82f6']
+      }]
+    },
+    options: {
+      plugins: {
+        title: {
+          display: true,
+          text: 'Gráfico de Evaluación de Pacientes'
+        }
+      }
+    }
+  });
+
+  const chequeoChart = new Chart(document.getElementById('chequeoChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Sí', 'No', 'N/A'],
+      datasets: [{
+        label: 'Lista de Chequeo',
+        data: [0, 0, 0],
+        backgroundColor: ['#10b981']
+      }]
+    },
+    options: {
+      plugins: {
+        title: {
+          display: true,
+          text: 'Gráfico de Lista de Chequeo'
+        }
+      }
+    }
+  });
+
+  function cargarResumen() {
+    const url = new URL(`${API_BASE}/resumen-panel`);
+    url.searchParams.append('sede', sede.value);
+    url.searchParams.append('servicio', servicio.value);
+    url.searchParams.append('pregunta', pregunta.value);
+    if (inicio?.value) url.searchParams.append('inicio', inicio.value);
+    if (fin?.value) url.searchParams.append('fin', fin.value);
+
+    fetch(url)
+      .then(res => res.json())
+      .then(data => {
+        document.getElementById('pacientes').innerText = data.pacientes || 0;
+        document.getElementById('chequeos').innerText = data.chequeos || 0;
+        document.getElementById('positivas').innerText = (data.positivas || 0) + '%';
+        document.getElementById('mejoras').innerText = data.mejoras || 0;
+      });
+  }
+
+  function cargarGraficas() {
+    const url = new URL(`${API_BASE}/resumen-ambos`);
+    url.searchParams.append('sede', sede.value);
+    url.searchParams.append('servicio', servicio.value);
+    url.searchParams.append('pregunta', pregunta.value);
+    if (inicio?.value) url.searchParams.append('inicio', inicio.value);
+    if (fin?.value) url.searchParams.append('fin', fin.value);
+
+    fetch(url)
+      .then(res => res.json())
+      .then(data => {
+        const pac = data.pacientes || { 'Sí': 0, 'No': 0, 'N/A': 0 };
+        const chk = data.chequeos || { 'Sí': 0, 'No': 0, 'N/A': 0 };
+
+        const totalPac = pac['Sí'] + pac['No'] + pac['N/A'];
+        const totalChk = chk['Sí'] + chk['No'] + chk['N/A'];
+
+        const valoresPac = totalPac ? [pac['Sí'], pac['No'], pac['N/A']] : [0, 0, 0];
+        const valoresChk = totalChk ? [chk['Sí'], chk['No'], chk['N/A']] : [0, 0, 0];
+
+        const pacPos = totalPac ? ((valoresPac[0] / totalPac) * 100).toFixed(1) + '%' : '0%';
+        const chkPos = totalChk ? ((valoresChk[0] / totalChk) * 100).toFixed(1) + '%' : '0%';
+
+        pacienteChart.data.datasets[0].data = valoresPac;
+        pacienteChart.update();
+
+        chequeoChart.data.datasets[0].data = valoresChk;
+        chequeoChart.update();
+
+        if (window.stackedChart instanceof Chart) window.stackedChart.destroy();
+        window.stackedChart = new Chart(document.getElementById('stackedChart'), {
+          type: 'bar',
+          data: {
+            labels: ['Sí', 'No', 'N/A'],
+            datasets: [
+              { label: 'Pacientes', data: valoresPac, backgroundColor: '#3b82f6' },
+              { label: 'Chequeos', data: valoresChk, backgroundColor: '#f59e0b' }
+            ]
+          },
+          options: {
+            plugins: { title: { display: true, text: 'Comparativa Apilada de Respuestas' } },
+            responsive: true,
+            scales: { x: { stacked: true }, y: { stacked: true } }
+          }
+        });
+
+        if (window.radarChart instanceof Chart) window.radarChart.destroy();
+        window.radarChart = new Chart(document.getElementById('radarChart'), {
+          type: 'radar',
+          data: {
+            labels: ['Sí', 'No', 'N/A'],
+            datasets: [
+              {
+                label: 'Pacientes',
+                data: valoresPac,
+                borderColor: '#3b82f6',
+                backgroundColor: 'rgba(59,130,246,0.2)'
+              },
+              {
+                label: 'Chequeos',
+                data: valoresChk,
+                borderColor: '#f97316',
+                backgroundColor: 'rgba(249,115,22,0.2)'
+              }
+            ]
+          },
+          options: {
+            plugins: { title: { display: true, text: 'Radar de Respuestas' } }
+          }
+        });
+
+        document.getElementById('rowPacientes').innerHTML = `
+          <td><strong>Pacientes</strong></td>
+          <td>${valoresPac[0]}</td>
+          <td>${valoresPac[1]}</td>
+          <td>${valoresPac[2]}</td>
+          <td>${totalPac}</td>
+          <td>${pacPos}</td>`;
+
+        document.getElementById('rowChequeos').innerHTML = `
+          <td><strong>Chequeos</strong></td>
+          <td>${valoresChk[0]}</td>
+          <td>${valoresChk[1]}</td>
+          <td>${valoresChk[2]}</td>
+          <td>${totalChk}</td>
+          <td>${chkPos}</td>`;
+      });
+  }
+
+   function cargarDetallePreguntas(tipo) {
+  const url = new URL(`${API_BASE}/detalle-preguntas`);
+  url.searchParams.append('tipo', tipo);
+
+  const inicio = document.getElementById('filtroInicio')?.value;
+  const fin = document.getElementById('filtroFin')?.value;
+  const sede = document.getElementById('filtroSede')?.value;
+  const servicio = document.getElementById('filtroServicio')?.value;
+
+  if (inicio) url.searchParams.append('inicio', inicio);
+  if (fin) url.searchParams.append('fin', fin);
+  if (sede) url.searchParams.append('sede', sede);
+  if (servicio) url.searchParams.append('servicio', servicio);
+
+  fetch(url)
+    .then(res => res.json())
+    .then(data => {
+      const container = document.getElementById('detallePreguntas');
+      if (!data.length) {
+        container.innerHTML = '<p>No hay datos para mostrar.</p>';
+        return;
+      }
+
+      const tabla = `
+        <h4 class="mb-3">Detalle por Pregunta (${tipo.charAt(0).toUpperCase() + tipo.slice(1)})</h4>
+        <div class="table-responsive">
+          <table class="table table-bordered table-hover">
+            <thead class="table-secondary">
+              <tr>
+                <th>Pregunta</th>
+                <th>Sí</th>
+                <th>No</th>
+                <th>N/A</th>
+                <th>% de criterio</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${data.map(p => {
+                const total = (p['Sí'] || 0) + (p['No'] || 0) + (p['N/A'] || 0);
+                const porcentaje = total ? ((p['Sí'] / total) * 100).toFixed(1) + '%' : '0%';
+                return `
+                  <tr>
+                    <td>${p.pregunta}</td>
+                    <td>${p['Sí']}</td>
+                    <td>${p['No']}</td>
+                    <td>${p['N/A']}</td>
+                    <td>${porcentaje}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>`;
+      container.innerHTML = tabla;
+    })
+    .catch(err => {
+      console.error('❌ Error al cargar detalle:', err);
+    });
+}
+
+document.getElementById('btnDetallePacientes')?.addEventListener('click', () => {
+  cargarDetallePreguntas('pacientes');
+});
+
+document.getElementById('btnDetalleChequeos')?.addEventListener('click', () => {
+  cargarDetallePreguntas('chequeos');
+});
+
+function buscarPorCedula() {
+  const cedula = document.getElementById('buscarCedula').value.trim();
+  const resultado = document.getElementById('resultadoPaciente');
+
+  if (!cedula) {
+    resultado.innerHTML = `<p class="text-danger">⚠️ Ingrese una cédula para buscar.</p>`;
+    return;
+  }
+
+  fetch(`${API_BASE}/paciente-detalle?cedula=${cedula}`)
+    .then(res => {
+      if (!res.ok) throw new Error('Paciente no encontrado');
+      return res.json();
+    })
+    .then(data => {
+      const respuestas = data.respuestas || {};
+      const rows = Object.entries(respuestas)
+        .filter(([key]) => !key.includes('_evidencia') && !key.includes('_observacion'))
+        .map(([pregunta, respuesta]) => {
+          const evidencia = respuestas[`${pregunta}_evidencia`] || '';
+          const observacion = respuestas[`${pregunta}_observacion`] || '';
+          const evidenciaHtml = evidencia
+            ? `<a href="evidencias/${evidencia}" target="_blank">📷 Ver</a>`
+            : '';
+          return `
+            <tr>
+              <td>${pregunta}</td>
+              <td>${respuesta}</td>
+              <td>${observacion || '-'}</td>
+              <td>${evidenciaHtml || '-'}</td>
+            </tr>`;
+        }).join('');
+
+      resultado.innerHTML = `
+        <div class="mt-3">
+          <h6><strong>Paciente:</strong> ${data.tipo} ${data.numero}</h6>
+          <p>
+              <strong>Sede:</strong> ${data.sede} |
+              <strong>Servicio:</strong> ${data.servicio} |
+              <strong>Fecha y hora de encuesta:</strong> ${new Date(data.fecha).toLocaleString()}
+          <p>
+          <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+              <thead class="table-light">
+                <tr>
+                  <th>Pregunta</th>
+                  <th>Respuesta</th>
+                  <th>Observación</th>
+                  <th>Evidencia</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    })
+    .catch(err => {
+      resultado.innerHTML = `<p class="text-danger">❌ No se encontró el paciente con esa cédula.</p>`;
+      console.error(err);
+    });
+}
+
+  function cargarServiciosPositivos() {
+    const url = new URL(`${API_BASE}/servicios-positivos`);
+    if (inicio?.value) url.searchParams.append('inicio', inicio.value);
+    if (fin?.value) url.searchParams.append('fin', fin.value);
+
+    fetch(url)
+      .then(res => res.json())
+      .then(data => {
+        if (window.serviciosPieChart instanceof Chart) window.serviciosPieChart.destroy();
+        const labels = data.map(e => e.servicio);
+        const valores = data.map(e => e.si);
+
+        window.serviciosPieChart = new Chart(document.getElementById('serviciosPieChart'), {
+          type: 'pie',
+          data: {
+            labels,
+            datasets: [{
+              data: valores,
+              backgroundColor: ['#3b82f6', '#10b981', '#facc15', '#f97316', '#8b5cf6', '#ec4899', '#6366f1', '#14b8a6']
+            }]
+          },
+          options: {
+            plugins: {
+              title: { display: true, text: 'Servicios con Más Respuestas Positivas' },
+              legend: { position: 'bottom' }
+            }
+          }
+        });
+      });
+  }
+
+  document.getElementById('btnResetData').addEventListener('click', () => {
+    if (confirm('¿Estás seguro de que deseas eliminar todos los datos? Esta acción no se puede deshacer.')) {
+      fetch(`${API_BASE}/reiniciar-datos`, { method: 'DELETE' })
+        .then(res => res.json())
+        .then(() => {
+          alert('✅ Datos eliminados correctamente.');
+          cargarResumen();
+          cargarGraficas();
+          cargarServiciosPositivos();
+        })
+        .catch(err => {
+          alert('❌ Error al reiniciar los datos.');
+          console.error(err);
+        });
+    }
+  });
+
+  document.getElementById('btnExportarPDF').addEventListener('click', async () => {
+    const container = document.getElementById('graficas');
+    const canvas = await html2canvas(container, { scale: 2 });
+    const imgData = canvas.toDataURL('image/png');
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const imgProps = pdf.getImageProperties(imgData);
+    const imgWidth = pdf.internal.pageSize.getWidth();
+    const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
+    const heightToUse = imgHeight > 270 ? 270 : imgHeight;
+    pdf.addImage(imgData, 'PNG', 0, 10, imgWidth, heightToUse);
+    pdf.save('graficas_dashboard.pdf');
+  });
+document.getElementById('btnExportarExcel')?.addEventListener('click', async () => {
+  const workbook = new ExcelJS.Workbook();
+
+  // 📄 Hoja: Filtros
+  const filtrosSheet = workbook.addWorksheet('Filtros');
+  filtrosSheet.addRows([
+    ['Filtro', 'Valor'],
+    ['Sede', document.getElementById('filtroSede')?.value || ''],
+    ['Servicio', document.getElementById('filtroServicio')?.value || ''],
+    ['Pregunta', document.getElementById('filtroPregunta')?.value || ''],
+    ['Desde', document.getElementById('filtroInicio')?.value || ''],
+    ['Hasta', document.getElementById('filtroFin')?.value || '']
+  ]);
+
+  // 📊 Hoja: Resumen tabla
+  const resumenSheet = workbook.addWorksheet('Resumen');
+  const tablaResumen = document.getElementById('tablaResumen');
+  if (tablaResumen) {
+    const rows = Array.from(tablaResumen.rows).map(row =>
+      Array.from(row.cells).map(cell => cell.innerText)
+    );
+    resumenSheet.addRows(rows);
+  }
+
+  // 📋 Hoja: Detalle preguntas
+  const detalleSheet = workbook.addWorksheet('Detalle');
+  const detalleTabla = document.querySelector('#detallePreguntas table');
+  if (detalleTabla) {
+    const rows = Array.from(detalleTabla.rows).map(row =>
+      Array.from(row.cells).map(cell => cell.innerText)
+    );
+    detalleSheet.addRows(rows);
+  }
+
+  // 📈 Gráficos como imágenes
+  const charts = [
+    { id: 'pacienteChart', nombre: 'Gráfico de Pacientes' },
+    { id: 'chequeoChart', nombre: 'Gráfico de Chequeos' },
+    { id: 'stackedChart', nombre: 'Gráfico Apilado' },
+    { id: 'radarChart', nombre: 'Radar' },
+    { id: 'serviciosPieChart', nombre: 'Servicios Positivos' }
+  ];
+
+  for (const chart of charts) {
+    const canvas = document.getElementById(chart.id);
+    if (!canvas) continue;
+
+    const imageSheet = workbook.addWorksheet(chart.nombre);
+    const canvasImage = await html2canvas(canvas, { scale: 2 });
+    const dataURL = canvasImage.toDataURL('image/png');
+
+    // Convert base64 to buffer
+    const base64Data = dataURL.split(',')[1];
+    const buffer = Uint8Array.from(atob(base64Data), c => c.charCodeAt(0));
+
+    const imageId = workbook.addImage({
+      buffer,
+      extension: 'png'
+    });
+
+    imageSheet.addImage(imageId, {
+      tl: { col: 0.2, row: 1 },
+      ext: { width: canvas.width * 0.8, height: canvas.height * 0.8 }
+    });
+  }
+
+  // 📥 Guardar el archivo
+  const blob = await workbook.xlsx.writeBuffer();
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([blob]));
+  link.download = 'dashboard_completo.xlsx';
+  link.click();
+});
+
+  // Carga inicial
+  cargarResumen();
+  cargarGraficas();
+  cargarServiciosPositivos();
+</script>

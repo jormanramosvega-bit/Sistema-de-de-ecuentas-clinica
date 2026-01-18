@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard - Sistema de Calidad</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: #f1f5f9;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: 220px;
+      background: #1f2937;
+      color: white;
+      height: 100vh;
+      padding: 20px;
+      position: fixed;
+    }
+
+    .sidebar a {
+      display: block;
+      color: white;
+      text-decoration: none;
+      margin-bottom: 10px;
+      padding: 10px;
+      border-radius: 4px;
+    }
+
+    .sidebar a.active, .sidebar a:hover {
+      background: #3b82f6;
+    }
+
+    .main {
+      margin-left: 240px;
+      padding: 30px;
+      width: calc(100% - 240px);
+      overflow-y: auto;
+    }
+
+    .card-stat {
+      border-radius: 10px;
+      color: white;
+      padding: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+
+    .bg-blue { background: #2563eb; }
+    .bg-sky { background: #3b82f6; }
+    .bg-green { background: #10b981; }
+    .bg-yellow { background: #f59e0b; }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <h2>Sistema de Calidad</h2>
+    <a href="index.html">Evaluación de pacientes</a>
+    <a href="lista_cheques.html">Lista de cheques</a>
+    <a href="dashboard.html" class="active">Dashboard</a>
+    <a href="#">Cerrar sesión</a>
+  </div>
+
+  <div class="main">
+    <h2>Dashboard Estadístico</h2>
+
+    <!-- Botón para reiniciar datos -->
+    <div class="d-flex justify-content-end mb-3">
+      <button class="btn btn-danger" id="btnResetData">🧹 Reiniciar datos</button>
+    </div>
+
+    <div class="row mb-4">
+      <div class="col-md-3">
+        <label>Sede</label>
+        <select id="filtroSede" class="form-select">
+          <option value="">Todas las sedes</option>
+          <option>San Fernando</option>
+          <option>Maria Auxiliadora-Amberes</option>
+          <option>Santa Marta</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label>Servicio</label>
+        <select id="filtroServicio" class="form-select">
+          <option value="">Todos los servicios</option>
+          <option>Urgencias</option>
+          <option>Hospitalización</option>
+          <option>UCI</option>
+          <option>Intermedios</option>
+          <option>Cirugía</option>
+          <option>Hemodinamia</option>
+          <option>Imágenes</option>
+          <option>Lista de cheques</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label>Pregunta</label>
+        <select id="filtroPregunta" class="form-select">
+          <option value="Todas">Todas las preguntas</option>
+          <option value="Tablero diligenciado correctamente">Tablero diligenciado correctamente</option>
+          <option value="Se le explico al paciente o cuidador el objetivo de la manilla de identificación">Se le explico la manilla</option>
+          <option value="Se le explico al paciente o cuidador su patología, DX y plan terapéutico">Se explico patología</option>
+          <option value="El paciente tiene la manilla de identificación, se encuentra en buen estado">Manilla en buen estado</option>
+          <option value="El medico le explico el procedimiento que se va a realizar">Explicación procedimiento</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-5">
+      <div class="col-md-3">
+        <div class="card-stat bg-blue">
+          <h5>👤 Pacientes</h5>
+          <h2 id="pacientes">0</h2>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card-stat bg-sky">
+          <h5>📋 Chequeos</h5>
+          <h2 id="chequeos">0</h2>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card-stat bg-green">
+          <h5>👍 Positivas</h5>
+          <h2 id="positivas">0%</h2>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card-stat bg-yellow">
+          <h5>⚠️ Mejoras</h5>
+          <h2 id="mejoras">0</h2>
+        </div>
+      </div>
+    </div>
+
+    <canvas id="pacienteChart" height="100" class="mb-5"></canvas>
+    <canvas id="chequeoChart" height="100"></canvas>
+  </div>
+
+  <script>
+    const sede = document.getElementById('filtroSede');
+    const servicio = document.getElementById('filtroServicio');
+    const pregunta = document.getElementById('filtroPregunta');
+
+    [sede, servicio, pregunta].forEach(e => e.addEventListener('change', () => {
+      cargarResumen();
+      cargarGraficas();
+    }));
+
+    const pacienteChart = new Chart(document.getElementById('pacienteChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Sí', 'No', 'N/A'],
+        datasets: [{
+          label: 'Evaluación de Pacientes',
+          data: [0, 0, 0],
+          backgroundColor: ['#3b82f6']
+        }]
+      },
+      options: {
+        plugins: {
+          title: {
+            display: true,
+            text: 'Gráfico de Evaluación de Pacientes'
+          }
+        }
+      }
+    });
+
+    const chequeoChart = new Chart(document.getElementById('chequeoChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Sí', 'No', 'N/A'],
+        datasets: [{
+          label: 'Lista de Chequeo',
+          data: [0, 0, 0],
+          backgroundColor: ['#10b981']
+        }]
+      },
+      options: {
+        plugins: {
+          title: {
+            display: true,
+            text: 'Gráfico de Lista de Chequeo'
+          }
+        }
+      }
+    });
+
+    function cargarResumen() {
+      const url = `http://localhost:3000/resumen-panel?sede=${sede.value}&servicio=${servicio.value}`;
+      fetch(url)
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById('pacientes').innerText = data.pacientes || 0;
+          document.getElementById('chequeos').innerText = data.chequeos || 0;
+          document.getElementById('positivas').innerText = (data.positivas || 0) + '%';
+          document.getElementById('mejoras').innerText = data.mejoras || 0;
+        });
+    }
+
+    function cargarGraficas() {
+      const url = new URL('http://localhost:3000/resumen-ambos');
+      url.searchParams.append('sede', sede.value);
+      url.searchParams.append('servicio', servicio.value);
+      url.searchParams.append('pregunta', pregunta.value);
+
+      fetch(url)
+        .then(res => res.json())
+        .then(data => {
+          const pacientes = data.pacientes || { 'Sí': 0, 'No': 0, 'N/A': 0 };
+          const chequeos = data.chequeos || { 'Sí': 0, 'No': 0, 'N/A': 0 };
+
+          pacienteChart.data.datasets[0].data = [pacientes['Sí'], pacientes['No'], pacientes['N/A']];
+          pacienteChart.update();
+
+          chequeoChart.data.datasets[0].data = [chequeos['Sí'], chequeos['No'], chequeos['N/A']];
+          chequeoChart.update();
+        });
+    }
+
+    // 🧹 Reiniciar datos
+    document.getElementById('btnResetData').addEventListener('click', () => {
+      if (confirm('¿Estás seguro de que deseas eliminar todos los datos? Esta acción no se puede deshacer.')) {
+        fetch('http://localhost:3000/reiniciar-datos', {
+          method: 'DELETE'
+        })
+        .then(res => res.json())
+        .then(data => {
+          alert('✅ Datos eliminados correctamente.');
+          cargarResumen();
+          cargarGraficas();
+        })
+        .catch(err => {
+          alert('❌ Error al reiniciar los datos.');
+          console.error(err);
+        });
+      }
+    });
+
+    cargarResumen();
+    cargarGraficas();
+  </script>
+</body>
+</html>

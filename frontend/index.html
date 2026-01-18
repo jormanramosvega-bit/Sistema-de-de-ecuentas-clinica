@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Evaluación de Pacientes</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f5f6fa;
+    }
+    .container {
+      display: flex;
+      height: 100vh;
+    }
+    .sidebar {
+      width: 240px;
+      background: #2f3640;
+      color: white;
+      padding: 20px;
+    }
+    .sidebar h2 {
+      margin-bottom: 20px;
+    }
+    .sidebar ul {
+      list-style: none;
+      padding: 0;
+    }
+    .sidebar ul li a {
+      display: block;
+      color: white;
+      text-decoration: none;
+      padding: 10px 0;
+    }
+    .sidebar ul li a.active,
+    .sidebar ul li a:hover {
+      background: #40739e;
+    }
+    .main-content {
+      flex: 1;
+      padding: 30px;
+      overflow-y: auto;
+    }
+    .card {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0px 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+      max-width: 700px;
+    }
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    .form-row label {
+      display: block;
+      font-weight: bold;
+    }
+    .form-row select, .form-row input {
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      min-width: 180px;
+    }
+    button {
+      background: #273c75;
+      color: white;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    button:disabled {
+      background: #999;
+      cursor: default;
+    }
+    .pregunta {
+      margin-top: 10px;
+    }
+    .pregunta label {
+      margin-right: 10px;
+      cursor: pointer;
+    }
+    .progress-container {
+      background: #dcdde1;
+      border-radius: 20px;
+      height: 25px;
+      width: 100%;
+      margin: 15px 0;
+      overflow: hidden;
+    }
+    .progress-bar {
+      background: #44bd32;
+      height: 100%;
+      width: 0;
+      text-align: center;
+      color: white;
+      font-weight: bold;
+      line-height: 25px;
+      transition: width 0.3s ease;
+    }
+    .progress-text {
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+    .identificacion {
+      margin-bottom: 15px;
+    }
+    .identificacion label {
+      margin-right: 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <aside class="sidebar">
+      <h2>Sistema de Calidad</h2>
+      <ul>
+        <li><a href="#" class="active">Evaluación de pacientes</a></li>
+        <li><a href="lista_cheques.html">Lista de cheques</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="login.html">Cerrar sesión</a></li>
+      </ul>
+    </aside>
+    <main class="main-content">
+      <h1>Evaluación de pacientes</h1>
+      <div class="card" id="configCard">
+        <h3>Seleccionar parámetros</h3>
+        <div class="form-row">
+          <div>
+            <label>Sede</label><br />
+            <select id="sede">
+              <option value="">Seleccione una sede</option>
+              <option>San Fernando</option>
+              <option>Maria Auxiliadora-Amberes</option>
+              <option>Santa Marta</option>
+            </select>
+          </div>
+          <div>
+            <label>Servicio</label><br />
+            <select id="servicio">
+              <option value="">Seleccione un servicio</option>
+              <option>Urgencias</option>
+              <option>Hospitalización</option>
+              <option>UCI</option>
+              <option>Intermedios</option>
+              <option>Cirugía</option>
+              <option>Hemodinamia</option>
+              <option>Imágenes</option>
+            </select>
+          </div>
+          <div>
+            <label>Cantidad de pacientes</label><br />
+            <input type="number" id="cantidad" min="1" />
+          </div>
+        </div>
+        <button id="btnIniciar">Iniciar evaluación</button>
+      </div>
+
+      <div id="evaluacionCard" class="card" style="display:none;">
+        <div class="progress-text" id="progressText">Progreso paciente 1 / X</div>
+        <div class="progress-container">
+          <div class="progress-bar" id="progressBar">0%</div>
+        </div>
+        <h3 id="tituloPaciente">Paciente 1</h3>
+
+        <div class="card" id="identificacionCard" style="margin-bottom: 20px;">
+          <h4>Identificación del paciente</h4>
+          <div class="identificacion">
+            <label><input type="radio" name="tipoId" value="Tarjeta de Identidad" /> Tarjeta de Identidad</label>
+            <label><input type="radio" name="tipoId" value="Cédula" /> Cédula</label>
+          </div>
+          <div>
+            <input type="text" id="numeroId" placeholder="Número de identificación" style="width: 100%; padding: 8px; border-radius:4px; border:1px solid #ccc;" />
+          </div>
+        </div>
+
+        <form id="formularioEvaluacion"></form>
+        <button id="btnSiguiente">Siguiente paciente</button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+   const token = localStorage.getItem('token');
+  const rol = localStorage.getItem('rol');
+
+  if (!token) {
+    alert("Debe iniciar sesión");
+    window.location.href = "login.html";
+  }
+
+  // Si no es admin y está en una página restringida
+  if (rol !== "admin" && location.pathname.includes("index.html")) {
+    alert("Acceso restringido");
+    window.location.href = "dashboard.html";
+  }
+
+  const API_BASE = `http://${location.hostname}:3000`;
+
+  const preguntasPorServicio = {
+    "Urgencias": [
+      "Tablero diligenciado correctamente",
+      "Se le explico al paciente o cuidador el objetivo de la manilla de identificación",
+      "Se le explico al paciente o cuidador su patología, DX y plan terapéutico",
+      "Se le identifica e indaga con el paciente o cuidador alergias",
+      "Se le explico al paciente o cuidador los medicamentos que recibe",
+      "Se le explico al paciente o cuidador las estrategias para prevenir caídas",
+      "El paciente o cuidador conoce como usar el sistema de llamado",
+      "Se le evalúa la escala de dolor",
+      "Se le explico al paciente o cuidador el riesgo y como prevenir las LPP",
+      "El personal en turno se presento al paciente con su nombre cargo",
+      "Se le explico al paciente o cuidador los derechos deberes"
+    ],
+    "Hospitalización": [
+      "Tablero diligenciado correctamente",
+      "Se le explico al paciente o cuidador el objetivo de la manilla de identificación",
+      "Se le explico al paciente o cuidador su patología, DX y plan terapéutico",
+      "Se le identifica e indaga con el paciente o cuidador alergias",
+      "Se le explico al paciente o cuidador los medicamentos que recibe",
+      "Se le explico al paciente o cuidador las estrategias para prevenir caídas",
+      "El paciente o cuidador conoce como usar el sistema de llamado",
+      "Se le evalúa la escala de dolor",
+      "Se le explico al paciente o cuidador el riesgo y como prevenir las LPP",
+      "El personal en turno se presento al paciente con su nombre cargo",
+      "Se le explico al paciente o cuidador los derechos deberes"
+    ],
+    "UCI": [
+      "Tablero diligenciado correctamente",
+      "El paciente tiene la manilla de identificación, se encuentra en buen estado",
+      "Se le identifican alergias en tablero y manilla",
+      "Los medicamentos se encuentran debidamente rotulados",
+      "Los medicamentos e infusiones se encuentra pasando por bomba de infusión",
+      "Esta identificado el riesgo de caída y este es acorde a la ultima valoración realizada",
+      "Esta identificado el riesgo de LPP y este es acorde a la ultima valoración realizada",
+      "Se le evalúa la escala de dolor",
+      "El paciente recibe alimentación",
+      "La unidad del paciente tiene dispensador de PBA para fomento de la HM en los 5 momentos"
+    ],
+    "Intermedios": [
+      "Tablero diligenciado correctamente",
+      "El paciente tiene la manilla de identificación, se encuentra en buen estado",
+      "Se le identifican alergias en tablero y manilla",
+      "Los medicamentos se encuentran debidamente rotulados",
+      "Los medicamentos e infusiones se encuentra pasando por bomba de infusión",
+      "Esta identificado el riesgo de caída y este es acorde a la ultima valoración realizada",
+      "Esta identificado el riesgo de LPP y este es acorde a la ultima valoración realizada",
+      "Se le evalúa la escala de dolor",
+      "El paciente recibe alimentación",
+      "La unidad del paciente tiene dispensador de PBA para fomento de la HM en los 5 momentos"
+    ],
+    "Cirugía": [
+      "El paciente tiene la manilla de identificación, se encuentra en buen estado",
+      "Los medicamentos se encuentran rotulados",
+      "La Profilaxis se administro entre 30 y 60 minutos",
+      "Tiene consentimiento informado explicado y firmado",
+      "El medico le explico el procedimiento que se va a realizar",
+      "Tiene valoración preanestésica previa al procedimiento"
+    ],
+    "Hemodinamia": [
+      "El paciente tiene la manilla de identificación, se encuentra en buen estado",
+      "Los medicamentos se encuentran rotulados",
+      "La Profilaxis se administro entre 30 y 60 minutos",
+      "Tiene consentimiento informado explicado y firmado",
+      "El medico le explico el procedimiento que se va a realizar",
+      "Tiene valoración preanestésica previa al procedimiento"
+    ],
+    "Imágenes": [
+      "El paciente tiene la manilla de identificación, se encuentra en buen estado",
+      "Los medicamentos se encuentran rotulados",
+      "La Profilaxis se administro entre 30 y 60 minutos",
+      "Tiene consentimiento informado explicado y firmado",
+      "El medico le explico el procedimiento que se va a realizar",
+      "Tiene valoración preanestésica previa al procedimiento"
+    ]
+  };
+
+  const sedeSelect = document.getElementById('sede');
+  const servicioSelect = document.getElementById('servicio');
+  const cantidadInput = document.getElementById('cantidad');
+  const btnIniciar = document.getElementById('btnIniciar');
+  const configCard = document.getElementById('configCard');
+  const evaluacionCard = document.getElementById('evaluacionCard');
+  const formularioEvaluacion = document.getElementById('formularioEvaluacion');
+  const progressBar = document.getElementById('progressBar');
+  const progressText = document.getElementById('progressText');
+  const tituloPaciente = document.getElementById('tituloPaciente');
+  const btnSiguiente = document.getElementById('btnSiguiente');
+  const numeroIdInput = document.getElementById('numeroId');
+
+  let cantidadPacientes = 0;
+  let pacienteActual = 0;
+  let servicioSeleccionado = '';
+  let respuestas = [];
+  let identificaciones = [];
+
+  btnIniciar.addEventListener('click', () => {
+    if (!sedeSelect.value || !servicioSelect.value || !cantidadInput.value || cantidadInput.value < 1) {
+      alert('Por favor, complete todos los campos correctamente.');
+      return;
+    }
+    cantidadPacientes = parseInt(cantidadInput.value);
+    servicioSeleccionado = servicioSelect.value;
+    pacienteActual = 0;
+    respuestas = Array.from({ length: cantidadPacientes }, () => ({}));
+    identificaciones = Array.from({ length: cantidadPacientes }, () => ({ tipo: '', numero: '' }));
+
+    configCard.style.display = 'none';
+    evaluacionCard.style.display = 'block';
+    cargarPaciente(pacienteActual);
+  });
+
+  btnSiguiente.addEventListener('click', () => {
+    const tipoIdSeleccionado = document.querySelector('input[name="tipoId"]:checked');
+    const numeroId = numeroIdInput.value.trim();
+    if (!tipoIdSeleccionado || numeroId === '') {
+      alert('Complete la identificación del paciente.');
+      return;
+    }
+
+    identificaciones[pacienteActual] = {
+      tipo: tipoIdSeleccionado.value,
+      numero: numeroId
+    };
+
+    guardarRespuestasPaciente(() => {
+      if (pacienteActual < cantidadPacientes - 1) {
+        pacienteActual++;
+        cargarPaciente(pacienteActual);
+      } else {
+        let pendientes = cantidadPacientes;
+        for (let i = 0; i < cantidadPacientes; i++) {
+          const pacienteData = {
+            tipo: identificaciones[i].tipo,
+            numero: identificaciones[i].numero,
+            sede: sedeSelect.value,
+            servicio: servicioSeleccionado,
+            respuestas: respuestas[i]
+          };
+
+          fetch(`${API_BASE}/guardar-paciente`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(pacienteData)
+          })
+          .then(res => res.json())
+          .then(() => {
+            pendientes--;
+            if (pendientes === 0) {
+              alert('✅ Evaluaciones enviadas correctamente.');
+              location.reload();
+            }
+          })
+          .catch(err => {
+            alert('❌ Error al enviar datos al servidor.');
+            console.error(err);
+          });
+        }
+      }
+    });
+  });
+
+  function cargarPaciente(num) {
+    tituloPaciente.textContent = `Paciente ${num + 1}`;
+    formularioEvaluacion.innerHTML = '';
+    document.querySelectorAll('input[name="tipoId"]').forEach(r => r.checked = false);
+    numeroIdInput.value = identificaciones[num].numero || '';
+
+    const preguntasServicio = preguntasPorServicio[servicioSeleccionado] || [];
+
+    preguntasServicio.forEach((pregunta, i) => {
+      formularioEvaluacion.innerHTML += crearPreguntaHTML(pregunta, `p${num}_${i}`);
+    });
+
+    listaChequeo.forEach((pregunta, i) => {
+      formularioEvaluacion.innerHTML += crearPreguntaHTML(pregunta, `c${num}_${i}`);
+    });
+
+    const respuestasPaciente = respuestas[num] || {};
+    Object.entries(respuestasPaciente).forEach(([key, value]) => {
+      const contenedor = Array.from(document.querySelectorAll('.pregunta')).find(p =>
+        p.querySelector('label')?.innerText?.trim() === key
+      );
+      if (contenedor && (value === 'Sí' || value === 'No' || value === 'N/A')) {
+        const radio = contenedor.querySelector(`input[value="${value}"]`);
+        if (radio) radio.checked = true;
+      }
+    });
+
+    actualizarProgreso();
+  }
+
+  function crearPreguntaHTML(pregunta, id) {
+    return `
+      <div class="pregunta" data-pregunta="${id}">
+        <label>${pregunta}</label><br />
+        <label><input type="radio" name="${id}" value="Sí" /> Sí</label>
+        <label><input type="radio" name="${id}" value="No" /> No</label>
+        <label><input type="radio" name="${id}" value="N/A" /> N/A</label>
+        <div class="extra-evidencia" style="display:none; margin-top:10px;">
+          <label>📷 Evidencia (opcional):</label><br />
+          <input type="file" name="${id}_evidencia" accept="image/*"><br /><br />
+          <label>📝 Observación:</label><br />
+          <textarea name="${id}_observacion" rows="2" style="width:100%;border-radius:5px;border:1px solid #ccc;"></textarea>
+        </div>
+      </div>`;
+  }
+
+  formularioEvaluacion.addEventListener('change', e => {
+    if (e.target.type === 'radio') {
+      const name = e.target.name;
+      const value = e.target.value;
+      const parent = document.querySelector(`[data-pregunta="${name}"] .extra-evidencia`);
+      if (!parent) return;
+      parent.style.display = value === 'No' ? 'block' : 'none';
+      if (value !== 'No') {
+        parent.querySelector("input[type='file']").value = '';
+        parent.querySelector("textarea").value = '';
+      }
+    }
+    guardarRespuestasPaciente();
+    actualizarProgreso();
+  });
+
+  function subirEvidencia(file, callback) {
+    const formData = new FormData();
+    formData.append('evidencia', file);
+    fetch(`${API_BASE}/subir-evidencia`, {
+      method: 'POST',
+      body: formData
+    })
+    .then(res => res.json())
+    .then(data => callback(null, data.filename))
+    .catch(err => callback(err, null));
+  }
+
+  function guardarRespuestasPaciente(callbackFinal) {
+    const radios = formularioEvaluacion.querySelectorAll('input[type=radio]:checked');
+    const respuesta = {};
+    let pendientes = 0;
+
+    radios.forEach(radio => {
+      const preguntaId = radio.name;
+      const contenedor = document.querySelector(`[data-pregunta="${preguntaId}"]`);
+      const textoPregunta = contenedor?.querySelector('label')?.innerText?.trim();
+      if (!textoPregunta) return;
+
+      respuesta[textoPregunta] = radio.value;
+
+      if (radio.value === 'No') {
+        const inputFile = contenedor.querySelector("input[type='file']");
+        const observacion = contenedor.querySelector("textarea").value;
+
+        if (inputFile && inputFile.files.length > 0) {
+          pendientes++;
+          subirEvidencia(inputFile.files[0], (err, filename) => {
+            if (!err) {
+              respuesta[`${textoPregunta}_evidencia`] = filename;
+              respuesta[`${textoPregunta}_observacion`] = observacion;
+            }
+            pendientes--;
+            if (pendientes === 0 && callbackFinal) callbackFinal(respuesta);
+          });
+        } else {
+          respuesta[`${textoPregunta}_observacion`] = observacion;
+        }
+      }
+    });
+
+    respuestas[pacienteActual] = respuesta;
+    if (pendientes === 0 && callbackFinal) callbackFinal(respuesta);
+  }
+
+  function actualizarProgreso() {
+    const total = (preguntasPorServicio[servicioSeleccionado] || []).length;
+    const contestadas = Object.values(respuestas[pacienteActual] || {}).filter(v => v === 'Sí' || v === 'No').length;
+    const porcentaje = total > 0 ? Math.round((contestadas / total) * 100) : 0;
+    progressBar.style.width = porcentaje + '%';
+    progressBar.textContent = porcentaje + '%';
+    progressText.textContent = `Progreso paciente ${pacienteActual + 1} / ${cantidadPacientes}`;
+  }
+</script>
+</body>
+</html>
+

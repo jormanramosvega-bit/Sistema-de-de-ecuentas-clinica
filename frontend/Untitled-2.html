@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lista de Chequeo</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f1f5f9;
+      margin: 0;
+      padding: 0;
+      display: flex;
+    }
+    .sidebar {
+      width: 220px;
+      background-color: #1f2937;
+      color: white;
+      height: 100vh;
+      padding: 20px;
+      position: fixed;
+    }
+    .sidebar h2 { font-size: 20px; margin-bottom: 20px; }
+    .sidebar a {
+      display: block;
+      color: white;
+      text-decoration: none;
+      padding: 10px;
+      border-radius: 4px;
+      margin-bottom: 5px;
+    }
+    .sidebar a:hover, .sidebar a.active { background-color: #3b82f6; }
+    .main { margin-left: 240px; padding: 20px; width: 100%; }
+    .card {
+      background-color: #ffffff;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      max-width: 800px;
+      margin: auto;
+    }
+    h1 { color: #1e293b; }
+    select, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+    .btn-primary {
+      background-color: #1d4ed8;
+      color: white;
+      border: none;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+    .btn-primary:hover { background-color: #1e40af; }
+    .hidden { display: none; }
+    .section-title {
+      font-weight: bold;
+      margin-top: 30px;
+      margin-bottom: 10px;
+      font-size: 18px;
+      color: #334155;
+    }
+    .progress-container { margin: 20px 0; }
+    .progress-bar-background {
+      width: 100%;
+      background-color: #e2e8f0;
+      border-radius: 10px;
+      height: 10px;
+      position: relative;
+    }
+    .progress-bar-fill {
+      background-color: #10b981;
+      height: 10px;
+      width: 0%;
+      border-radius: 10px;
+      transition: width 0.3s;
+    }
+    .progress-text {
+      text-align: right;
+      margin-top: 5px;
+      font-size: 14px;
+      color: #1e293b;
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <h2>Sistema de Calidad</h2>
+    <a href="index.html">Evaluación de pacientes</a>
+    <a href="lista_cheques.html" class="active">Lista de cheques</a>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="#">Cerrar sesión</a>
+  </div>
+
+  <div class="main">
+    <h1>Lista de cheques</h1>
+    <div class="card" id="seleccionParametros">
+      <div class="section-title">Seleccionar parámetros</div>
+      <label for="sede">Sede</label>
+      <select id="sede">
+        <option value="San Fernando">San Fernando</option>
+        <option value="Maria Auxiliadora-Amberes">Maria Auxiliadora-Amberes</option>
+        <option value="Santa Marta">Santa Marta</option>
+      </select>
+      <label for="servicio">Servicio</label>
+      <select id="servicio">
+        <option>Urgencias</option>
+        <option>Hospitalización</option>
+        <option>UCI</option>
+        <option>Intermedios</option>
+        <option>Cirugía</option>
+        <option>Hemodinamia</option>
+        <option>Imágenes</option>
+        <option>Consulta externa</option>
+        <option>Cardiología</option>
+        <option>Laboratorio Clínico</option>
+        <option>Endoscopia</option>
+      </select>
+      <button class="btn-primary" onclick="mostrarFormulario()">Iniciar chequeo</button>
+    </div>
+
+    <div class="card hidden" id="formularioChequeo">
+      <div class="section-title">Cumplimiento</div>
+      <div class="progress-container">
+        <div class="progress-bar-background">
+          <div id="barraProgreso" class="progress-bar-fill"></div>
+        </div>
+        <div class="progress-text" id="porcentajeProgreso">0%</div>
+      </div>
+
+      <div class="section-title">Preguntas de Chequeo</div>
+      <form id="form-chequeo">
+        <ol id="lista-preguntas"></ol>
+        <button type="submit" class="btn-primary">Enviar respuestas</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const preguntas = [
+      "¿Hay adecuada segregación en los guardianes?",
+      "¿El área está limpia y organizada?",
+      "¿Las áreas están correctamente señalizadas?",
+      "¿El Registro de temperatura y humedad está diligenciado?",
+      "¿Los medicamentos multidosis están dentro del periodo adecuado?",
+      "¿Se realiza segregación adecuada de residuos hospitalarios sólidos?",
+      "¿Los desfibriladores están al día?",
+      "¿Hay toallas de mano disponibles?",
+      "¿Existen puntos de HM acorde a la estrategia multimodal de la OMS?",
+      "¿Existen puntos de lavado de manos acorde a la estrategia multimodal de la OMS?"
+    ];
+
+    function mostrarFormulario() {
+      document.getElementById('seleccionParametros').classList.add('hidden');
+      document.getElementById('formularioChequeo').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    const listaPreguntas = document.getElementById('lista-preguntas');
+    preguntas.forEach((texto, i) => {
+      const li = document.createElement("li");
+      li.innerHTML = `
+        ${texto}<br/>
+        <label><input type="radio" name="p${i}" value="Sí" onchange="toggleEvidencia(${i})"> Sí</label>
+        <label><input type="radio" name="p${i}" value="No" onchange="toggleEvidencia(${i})"> No</label>
+        <label><input type="radio" name="p${i}" value="N/A" onchange="toggleEvidencia(${i})"> N/A</label>
+        <div class="extra-evidencia" id="evidencia_p${i}" style="display:none; margin-top:10px;">
+          <label>📷 Evidencia (opcional):</label><br />
+          <input type="file" name="file_p${i}" accept="image/*"><br /><br />
+          <label>📝 Observación:</label><br />
+          <textarea name="obs_p${i}" rows="2" style="width:100%;border-radius:5px;border:1px solid #ccc;"></textarea>
+        </div>
+      `;
+      listaPreguntas.appendChild(li);
+    });
+
+    function toggleEvidencia(index) {
+      const value = document.querySelector(`input[name="p${index}"]:checked`)?.value;
+      const extra = document.getElementById(`evidencia_p${index}`);
+      if (value === 'No') {
+        extra.style.display = 'block';
+      } else {
+        extra.style.display = 'none';
+        extra.querySelector('input[type="file"]').value = '';
+        extra.querySelector('textarea').value = '';
+      }
+      actualizarProgreso();
+    }
+
+    function actualizarProgreso() {
+      const total = preguntas.length;
+      let completadas = 0;
+
+      preguntas.forEach((_, i) => {
+        const seleccion = document.querySelector(`input[name="p${i}"]:checked`);
+        if (seleccion && (seleccion.value === 'Sí' || seleccion.value === 'No')) {
+          completadas++;
+        }
+      });
+
+      const porcentaje = Math.round((completadas / total) * 100);
+      document.getElementById('barraProgreso').style.width = porcentaje + '%';
+      document.getElementById('porcentajeProgreso').innerText = porcentaje + '%';
+    }
+
+    document.getElementById('form-chequeo').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const sede = document.getElementById('sede').value;
+      const servicio = document.getElementById('servicio').value;
+      const respuestas = [];
+
+      preguntas.forEach((_, i) => {
+        const respuesta = document.querySelector(`input[name="p${i}"]:checked`)?.value || null;
+        const evidencia = document.querySelector(`input[name="file_p${i}"]`)?.files?.[0] || null;
+        const observacion = document.querySelector(`textarea[name="obs_p${i}"]`)?.value || '';
+
+        respuestas.push({
+          respuesta,
+          observacion,
+          evidencia // si quieres enviarlo luego con FormData
+        });
+      });
+
+      // Por simplicidad, solo se envía respuesta + observación (no archivo binario aquí)
+      const respuestasSinArchivo = respuestas.map(r => ({
+        respuesta: r.respuesta,
+        observacion: r.observacion
+      }));
+
+      fetch('http://localhost:3000/guardar-chequeo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sede, servicio, respuestas: respuestasSinArchivo })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          alert('Respuestas guardadas correctamente en la base de datos.');
+          location.reload();
+        } else {
+          alert('Error al guardar datos.');
+        }
+      })
+      .catch(err => {
+        alert('No se pudo conectar con el servidor.');
+        console.error(err);
+      });
+    });
+  </script>
+</body>
+</html>
